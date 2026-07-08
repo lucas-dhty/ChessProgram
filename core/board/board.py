@@ -3,6 +3,7 @@ from core.pieces.piece import Piece
 from core.pieces.pieceType import PieceType
 from core.moves.board_state_snapshot import BoardStateSnapshot
 from core.utils.coords import Coords
+from core.moves.move import Move
 
 class Board:
   """
@@ -22,6 +23,12 @@ class Board:
     self.board_state = BoardStateSnapshot({"white_kingside": True, "white_queenside": True, "black_kingside": True, "black_queenside": True}, None, 0)
     self.fullmove_number = 1
     self.move_history = []
+
+  def get_piece(self, coords: Coords):
+    return self.squares[coords.row][coords.col]
+  
+  def set_piece(self, coords: Coords, piece: Piece):
+    self.squares[coords.row][coords.col] = piece
 
   def count_pieces(self):
     """
@@ -125,6 +132,68 @@ class Board:
     board.fullmove_number = int(fullmove)
 
     return board
+  
+  def update_castling_rights(self, move: Move):
+    """
+    Update the castling rights after a move
+
+    Args:
+      move: the move to apply
+    """
+    if (move.piece.type == PieceType.KING):
+      self.board_state.castling_rights = {"white_kingside": False, "white_queenside": False, "black_kingside": False, "black_queenside": False}
+    elif (move.piece.type == PieceType.ROOK and move.from_coords == Coords(0,0)):
+      self.board_state.castling_rights["black_queenside"] = False
+    elif (move.piece.type == PieceType.ROOK and move.from_coords == Coords(0,7)):
+      self.board_state.castling_rights["black_kingside"] = False
+    elif (move.piece.type == PieceType.ROOK and move.from_coords == Coords(7,0)):
+      self.board_state.castling_rights["white_queenside"] = False
+    elif (move.piece.type == PieceType.ROOK and move.from_coords == Coords(7,7)):
+      self.board_state.castling_rights["white_kingside"] = False
+    
+  def update_en_passant(self, move: Move):
+    """
+    Update the en passant square in the board_state attribute
+
+    Args:
+      move: the move to apply
+    """
+    if (move.piece.type == PieceType.PAWN and abs(int(move.to_coords.row) - int(move.from_coords.row) == 2)):
+      self.board_state.en_passant_square = move.to_coords
+    else:
+      self.board_state.en_passant_square = None
+
+  def update_halfmove_clock(self, move: Move):
+    """
+    Update the halfmove clock in the board_state attribute
+
+    Args:
+      move: the move to apply
+    """
+    if (move.piece.type == PieceType.PAWN or move.capturedPiece != None):
+      self.board_state.halfmove_clock += 1
+    else:
+      self.board_state.halfmove_clock = 0
+
+  def switch_turn(self):
+    """
+    Switch the side_to_move attribute
+    """
+    self.side_to_move = Color.WHITE if self.side_to_move == Color.BLACK else Color.BLACK
+  
+  def apply_move(self, move: Move):
+    """
+    Apply a move by moving the piece and updating castling rights, en passant, halfmove clock and side to move
+    """
+    piece = self.get_piece(move.from_coords)
+    self.set_piece(move.from_coords, None)
+    self.set_piece(move.to_coords, piece)
+
+    self.update_castling_rights(move)
+    self.update_en_passant(move)
+    self.update_halfmove_clock(move)
+
+    self.switch_turn()
 
   def print_board(self):
     """
