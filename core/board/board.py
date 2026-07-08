@@ -71,25 +71,28 @@ class Board:
     Traverse the grid of squares and display the corresponding letter according to chess notation
     """
     
-    str = ""
+    string_grid = ""
     for row in self.squares:
       for element in row:
         if (element != None):
+          string_piece = ""
           match element.type:
             case PieceType.PAWN:
-              str += "p "
+              string_piece = "p "
             case PieceType.ROOK:
-              str += "r "
+              string_piece = "r "
             case PieceType.QUEEN:
-              str += "q "
+              string_piece = "q "
             case PieceType.KING:
-              str += "k "
+              string_piece = "k "
             case PieceType.KNIGHT:
-              str += "n "
+              string_piece = "n "
             case PieceType.BISHOP:
-              str += "b "
-            
+              string_piece = "b "
+          if (element.color == Color.WHITE):
+            string_piece = string_piece.upper()
+          string_grid += string_piece
         else:
-          str += "- "
-      str += "\n"
-    print(str)
+          string_grid += "- "
+      string_grid += "\n"
+    print(string_grid)
