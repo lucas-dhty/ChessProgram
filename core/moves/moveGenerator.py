@@ -36,93 +36,90 @@ L_DIRECTIONS = [
 PIECE_TYPE_NAME = {"1" : "PAWN", "2" : "KNIGHT", "3" : "BISHOP", "4" : "ROOK", "5" : "QUEEN", "6" : "KING"}
 
 def generate_pawn_moves(board: Board, piece: Piece, coords: Coords):
-    """
-    Generates possible moves of a pawn from its coordinates (including putting the king in check)
+  """
+  Generates possible moves of a pawn from its coordinates (including putting the king in check)
 
-    Check some rules to apply : En-passant, two cases move, one case move, capture, promotion
+  Check some rules to apply : En-passant, two cases move, one case move, capture, promotion
 
-    Args:
-      board: The board where piece is
-      piece: The piece to check
-      coords: Coordinates of the piece to check
+  Args:
+    board: The board where piece is
+    piece: The piece to check
+    coords: Coordinates of the piece to check
 
-    Returns:
-      A list containing all possible moves of the piece (including putting the king in check)
-    """
-    moves = []
+  Returns:
+    A list containing all possible moves of the piece (including putting the king in check)
+  """
+  moves = []
 
-    direction = -1 if piece.color == Color.WHITE else 1
-    start_row = 6 if piece.color == Color.WHITE else 1
-    next_row = coords.row + direction
+  direction = 1 if piece.color == Color.WHITE else -1
+  start_row = 6 if piece.color == Color.WHITE else 1
+  next_row = coords.row + direction
+  if 0 <= next_row <= 7:
+    if board.squares[next_row][coords.col] is None: # The case is free 
+      to_coords = Coords(next_row, coords.col)
 
-    if 0 <= next_row <= 7:
-        if board.squares[next_row][coords.col] is None: # The case is free 
+      # =========
+      # Promotion
+      # =========
+      if next_row in (0, 7):
+        for promo in [PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT]:
+          moves.append(Move(coords, to_coords, piece, None, board.board_state, MoveFlags(promotion=True), promo))
 
-            to_coords = Coords(next_row, coords.col)
+      # ============
+      # No promotion
+      # ============          
+      else:
+        moves.append(Move( coords, to_coords, piece, None, board.board_state, MoveFlags(), None))
 
-            # =========
-            # Promotion
-            # =========
-            if next_row in (0, 7):
-                for promo in [PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT]:
-                    moves.append(Move(coords, to_coords, piece, None, board.board_state, MoveFlags(promotion=True), promo))
+  
+  # ===============
+  # First pawn move
+  # ===============
+  if coords.row == start_row:
+    mid_row = coords.row + direction
+    end_row = coords.row + 2 * direction
 
-            # ============
-            # No promotion
-            # ============          
-            else:
-                moves.append(Move( coords, to_coords, piece, None, board.board_state, MoveFlags(), None))
+    if board.squares[mid_row][coords.col] is None and board.squares[end_row][coords.col] is None:
+      moves.append(Move(coords, Coords(end_row, coords.col), piece, None, board.board_state, MoveFlags(), None))
 
-    
-    # ===============
-    # First pawn move
-    # ===============
-    if coords.row == start_row:
-        mid_row = coords.row + direction
-        end_row = coords.row + 2 * direction
+  # =======
+  # Capture
+  # =======
+  for dc in [-1, 1]:
+    col = coords.col + dc
 
-        if board.squares[mid_row][coords.col] is None and board.squares[end_row][coords.col] is None:
-            moves.append(Move(coords, Coords(end_row, coords.col), piece, None, board.board_state, MoveFlags(), None))
+    if 0 <= col <= 7 and 0 <= next_row <= 7:
+      target = board.squares[next_row][col]
 
-    # =======
-    # Capture
-    # =======
-    for dc in [-1, 1]:
-        col = coords.col + dc
+      if target is not None and target.color != piece.color:
+        to_coords = Coords(next_row, col)
 
-        if 0 <= col <= 7 and 0 <= next_row <= 7:
-            target = board.squares[next_row][col]
+        # =========
+        # Promotion
+        # =========
+        if next_row in (0, 7):
+          for promo in [PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT]:
+            moves.append(Move(coords, to_coords, piece, target, board.board_state, MoveFlags(promotion=True), promo))
 
-            if target is not None and target.color != piece.color:
-                to_coords = Coords(next_row, col)
+        # ============
+        # No promotion
+        # ============
+        else:
+          moves.append(Move(coords, to_coords, piece, target, board.board_state, MoveFlags(), None))
 
-                # =========
-                # Promotion
-                # =========
-                if next_row in (0, 7):
-                    for promo in [PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT]:
-                        moves.append(Move(coords, to_coords, piece, target, board.board_state, MoveFlags(promotion=True), promo))
+  eps = board.board_state.en_passant_square
 
-                # ============
-                # No promotion
-                # ============
-                else:
-                    moves.append(Move(coords, to_coords, piece, target, board.board_state, MoveFlags(), None))
+  # ==========
+  # En-passant
+  # ==========
+  if eps and abs(eps.col - coords.col) == 1 and eps.row == coords.row:
+    to_coords = Coords(coords.row + direction, eps.col)
 
-    eps = board.board_state.en_passant_square
+    captured = board.squares[eps.row][eps.col]
 
+    moves.append(Move(coords, to_coords, piece, captured, board.board_state, MoveFlags(en_passant=True), None))
 
-    # ==========
-    # En-passant
-    # ==========
-    if eps and abs(eps.col - coords.col) == 1 and eps.row == coords.row:
-        to_coords = Coords(coords.row + direction, eps.col)
-
-        captured = board.squares[eps.row][eps.col]
-
-        moves.append(Move(coords, to_coords, piece, captured, board.board_state, MoveFlags(en_passant=True), None))
-
-    return moves
+  return moves
 
 def generate_sliding_moves(board: Board, piece: Piece, coords: Coords, DIRECTIONS):
   """
