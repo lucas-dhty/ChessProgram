@@ -1,6 +1,9 @@
 from core.board.board import Board
 from core.pieces.pieceType import PieceType
 from core.utils.color import Color
+from core.moves.move import Move
+from core.utils.coords import Coords
+from core.moves.move_flags import MoveFlags
 
 def test_initial_board_contains_32_pieces():
   board = Board()
@@ -20,3 +23,4 @@ def test_from_fen_simple_position():
   assert board.side_to_move == Color.BLACK
   assert board.board_state.halfmove_clock == 15
   assert board.fullmove_number == 42
+
