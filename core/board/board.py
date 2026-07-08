@@ -23,6 +23,19 @@ class Board:
     self.fullmove_number = 1
     self.move_history = []
 
+  def count_pieces(self):
+    """
+    Count the number of pieces on the board
+
+    Returns:
+      The number of pieces on the board
+    """
+    counter = 0
+    for row in self.squares:
+      for piece in row:
+        if (piece != None):
+          counter += 1
+    return counter
 
   @staticmethod
   def _init_squares():
@@ -31,15 +44,14 @@ class Board:
       An 8*8 board containing the initial position of a plate chess
     """
     return [
-      [Piece(PieceType.ROOK, Color.WHITE), Piece(PieceType.KNIGHT, Color.WHITE),Piece(PieceType.BISHOP, Color.WHITE),Piece(PieceType.QUEEN, Color.WHITE),Piece(PieceType.KING, Color.WHITE),Piece(PieceType.BISHOP, Color.WHITE),Piece(PieceType.KNIGHT, Color.WHITE),Piece(PieceType.ROOK, Color.WHITE)],
-      [Piece(PieceType.PAWN, Color.WHITE) for i in range(8)],
-      [None for i in range(8)],
-      [None for i in range(8)],
-      [None for i in range(8)],
-      [None for i in range(8)],
-      [Piece(PieceType.PAWN, Color.BLACK) for i in range(8)],
       [Piece(PieceType.ROOK, Color.BLACK), Piece(PieceType.KNIGHT, Color.BLACK),Piece(PieceType.BISHOP, Color.BLACK),Piece(PieceType.QUEEN, Color.BLACK),Piece(PieceType.KING, Color.BLACK),Piece(PieceType.BISHOP, Color.BLACK),Piece(PieceType.KNIGHT, Color.BLACK),Piece(PieceType.ROOK, Color.BLACK)],
-
+      [Piece(PieceType.PAWN, Color.BLACK) for i in range(8)],
+      [None for i in range(8)],
+      [None for i in range(8)],
+      [None for i in range(8)],
+      [None for i in range(8)],
+      [Piece(PieceType.PAWN, Color.WHITE) for i in range(8)],
+      [Piece(PieceType.ROOK, Color.WHITE), Piece(PieceType.KNIGHT, Color.WHITE),Piece(PieceType.BISHOP, Color.WHITE),Piece(PieceType.QUEEN, Color.WHITE),Piece(PieceType.KING, Color.WHITE),Piece(PieceType.BISHOP, Color.WHITE),Piece(PieceType.KNIGHT, Color.WHITE),Piece(PieceType.ROOK, Color.WHITE)],
     ]
 
   def is_square_attacked(self, coords: Coords, by_color: Color):
@@ -64,6 +76,56 @@ class Board:
       return True
     return False
   
+  def from_fen(fen: str):
+    """
+    Transforn a Forsyth–Edwards Notation into a board of type Board.
+
+    Args:
+      fen: The strint containing the Forsyth–Edwards Notation and so, all necessary information to create a complete board
+
+    Returns:
+      A board with all the necessary information to play
+    """
+    board = Board()
+
+    placement, turn, castling, en_passant, halfmove, fullmove = fen.split()
+    squares = [[None for i in range(8)] for j in range(8)]
+    split_row = placement.split("/")
+
+    for index,row in enumerate(split_row):
+      col = 0
+      for char in row:
+        if (char.isdigit()):
+          col += int(char)
+        
+        elif (char.isalpha()):
+          color = Color.WHITE if (char.isupper()) else Color.BLACK
+          char = char.lower()
+          match char:
+            case "r":
+              squares[index][col] = Piece(PieceType.ROOK, color)
+            case "n":
+              squares[index][col] = Piece(PieceType.KNIGHT, color)
+            case "b":
+              squares[index][col] = Piece(PieceType.BISHOP, color)
+            case "q":
+              squares[index][col] = Piece(PieceType.QUEEN, color)
+            case "k":
+              squares[index][col] = Piece(PieceType.KING, color)
+            case "p":
+              squares[index][col] = Piece(PieceType.PAWN, color)
+          
+          col +=1
+
+    board.squares = squares
+    board.side_to_move = Color.WHITE if (turn == "w") else Color.BLACK
+    
+    castling_rights = {"white_kingside": "K" in castling, "white_queenside": "Q" in castling, "black_kingside": "k" in castling, "black_queenside": "q" in castling}
+    board.board_state = BoardStateSnapshot(castling_rights, Coords.from_algebraic(en_passant), int(halfmove))     
+    board.fullmove_number = int(fullmove)
+
+    return board
+
   def print_board(self):
     """
     Temporary function to print the board
@@ -96,3 +158,23 @@ class Board:
           string_grid += "- "
       string_grid += "\n"
     print(string_grid)
+
+  def print_stats(self):
+    """
+    Display all stats of a board : board, side to move, castling rights, en passant square, halfmove clock and fullmove clock 
+    """
+    self.print_board()
+
+    print("Au tour des : " + "Blanc" if self.side_to_move == Color.WHITE else "Noir")
+
+    print("Droits aux roques : ")
+    print("\t Petit roque blanc : " + " Oui" if self.board_state.castling_rights["white_kingside"] else "")
+    print("\t Grand roque blanc : " + " Oui" if self.board_state.castling_rights["white_queenside"] else "")
+    print("\t Petit roque noir : " + " Oui" if self.board_state.castling_rights["black_kingside"] else "")
+    print("\t Petit roque noir : " + " Oui" if self.board_state.castling_rights["black_queenside"] else "")
+
+    print("En passant : " + "Non" if self.board_state.en_passant_square == None else self.board_state.en_passant_square.print_coords())
+
+    print("Halfmove clock : " + str(self.board_state.halfmove_clock))
+
+    print("Fullmove clock : " + str(self.fullmove_number))

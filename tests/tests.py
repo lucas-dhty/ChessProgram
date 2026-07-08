@@ -8,22 +8,8 @@ moves = generate_moves(board)
 
 print_moves(moves)
 
-board.print_board()
+board.print_stats()
 
-while True:
-  row = int(input("Row :"))
-  col = int(input("Col :"))
-  if (board.squares[row][col] != None):
-    match board.squares[row][col].type:
-      case PieceType.PAWN:
-        print("p ")
-      case PieceType.ROOK:
-        print("r ")
-      case PieceType.QUEEN:
-        print("q ")
-      case PieceType.KING:
-        print("k ")
-      case PieceType.KNIGHT:
-        print("n ")
-      case PieceType.BISHOP:
-        print("b ")
+board.from_fen("r1bqkbnr/pppp1ppp/2n5/4p3/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 1 3")
+
+board.print_stats()

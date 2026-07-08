@@ -51,7 +51,7 @@ def generate_pawn_moves(board: Board, piece: Piece, coords: Coords):
   """
   moves = []
 
-  direction = 1 if piece.color == Color.WHITE else -1
+  direction = -1 if piece.color == Color.WHITE else 1
   start_row = 6 if piece.color == Color.WHITE else 1
   next_row = coords.row + direction
   if 0 <= next_row <= 7:
