@@ -19,7 +19,7 @@ class Coords:
     """
     if (len(square) < 2 or len(square) > 2):
       return
-    row, col = ord(square[0].lower()) - ord('a'), 8 - int(square[1])
+    col, row = ord(square[0].lower()) - ord('a'), 8 - int(square[1])
 
     return Coords(row, col)
   

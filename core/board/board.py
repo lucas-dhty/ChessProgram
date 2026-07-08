@@ -140,16 +140,18 @@ class Board:
     Args:
       move: the move to apply
     """
-    if (move.piece.type == PieceType.KING):
-      self.board_state.castling_rights = {"white_kingside": False, "white_queenside": False, "black_kingside": False, "black_queenside": False}
-    elif (move.piece.type == PieceType.ROOK and move.from_coords == Coords(0,0)):
-      self.board_state.castling_rights["black_queenside"] = False
-    elif (move.piece.type == PieceType.ROOK and move.from_coords == Coords(0,7)):
-      self.board_state.castling_rights["black_kingside"] = False
-    elif (move.piece.type == PieceType.ROOK and move.from_coords == Coords(7,0)):
-      self.board_state.castling_rights["white_queenside"] = False
-    elif (move.piece.type == PieceType.ROOK and move.from_coords == Coords(7,7)):
-      self.board_state.castling_rights["white_kingside"] = False
+    castling_rights = self.board_state.castling_rights
+    if (move.piece != None and move.piece.type == PieceType.KING):
+      self.board_state = BoardStateSnapshot({"white_kingside": False, "white_queenside": False, "black_kingside": False, "black_queenside": False}, self.board_state.en_passant_square, self.board_state.halfmove_clock)
+    elif (move.piece != None and move.piece.type == PieceType.ROOK and move.from_coords == Coords(0,0)):
+      castling_rights["black_queenside"] = False
+    elif (move.piece != None and move.piece.type == PieceType.ROOK and move.from_coords == Coords(0,7)):
+      castling_rights["black_kingside"] = False
+    elif (move.piece != None and move.piece.type == PieceType.ROOK and move.from_coords == Coords(7,0)):
+      castling_rights["white_queenside"] = False
+    elif (move.piece != None and move.piece.type == PieceType.ROOK and move.from_coords == Coords(7,7)):
+      castling_rights["white_kingside"] = False
+    self.board_state = BoardStateSnapshot(castling_rights, self.board_state.en_passant_square, self.board_state.halfmove_clock)
     
   def update_en_passant(self, move: Move):
     """
@@ -158,10 +160,11 @@ class Board:
     Args:
       move: the move to apply
     """
-    if (move.piece.type == PieceType.PAWN and abs(int(move.to_coords.row) - int(move.from_coords.row) == 2)):
-      self.board_state.en_passant_square = move.to_coords
+    if (move.piece != None and move.piece.type == PieceType.PAWN and abs(int(move.to_coords.row) - int(move.from_coords.row) == 2)):
+      self.board_state = BoardStateSnapshot(self.board_state.castling_rights, move.to_coords, self.board_state.halfmove_clock)
     else:
-      self.board_state.en_passant_square = None
+      self.board_state = BoardStateSnapshot(self.board_state.castling_rights, None, self.board_state.halfmove_clock)
+
 
   def update_halfmove_clock(self, move: Move):
     """
@@ -170,10 +173,12 @@ class Board:
     Args:
       move: the move to apply
     """
-    if (move.piece.type == PieceType.PAWN or move.capturedPiece != None):
-      self.board_state.halfmove_clock += 1
+    halfmove_clock = self.board_state.halfmove_clock
+    if (move.piece != None and (move.piece.type == PieceType.PAWN or move.capturedPiece != None)):
+      halfmove_clock = 0
     else:
-      self.board_state.halfmove_clock = 0
+      halfmove_clock += 1
+    self.board_state = BoardStateSnapshot(self.board_state.castling_rights, self.board_state.en_passant_square, halfmove_clock)
 
   def switch_turn(self):
     """
@@ -192,6 +197,9 @@ class Board:
     self.update_castling_rights(move)
     self.update_en_passant(move)
     self.update_halfmove_clock(move)
+
+    if (self.side_to_move == Color.BLACK):
+      self.fullmove_number += 1
 
     self.switch_turn()
 
