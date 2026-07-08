@@ -24,3 +24,25 @@ def test_from_fen_simple_position():
   assert board.board_state.halfmove_clock == 15
   assert board.fullmove_number == 42
 
+def test_apply_undo():
+  fen = "8/8/8/3p4/4P3/8/8/8 w - - 0 1"
+
+  board = Board.from_fen(fen)
+  original = board.copy()
+
+  from_coords, to_coords = Coords.from_algebraic("e4"), Coords.from_algebraic("d5")
+  piece = board.get_piece(from_coords)
+  capturedPiece = board.get_piece(to_coords)
+  boardStateBefore = board.board_state
+  flags = MoveFlags()
+  promotion_piece = None
+
+  move = Move(from_coords, to_coords, piece, capturedPiece, boardStateBefore, flags, promotion_piece)
+
+  board.apply_move(move)
+  board.undo_move(move)
+
+  assert board.board_to_fen() == original.board_to_fen()
+
+  
+

@@ -4,6 +4,7 @@ from core.pieces.pieceType import PieceType
 from core.moves.board_state_snapshot import BoardStateSnapshot
 from core.utils.coords import Coords
 from core.moves.move import Move
+from copy import deepcopy
 
 class Board:
   """
@@ -133,6 +134,41 @@ class Board:
 
     return board
   
+  def board_to_fen(self):
+    fen = ""
+
+    for row_index, row in enumerate(self.squares):
+        empty_count = 0
+
+        for piece in row:
+            if piece is None:
+                empty_count += 1
+            else:
+                if empty_count > 0:
+                    fen += str(empty_count)
+                    empty_count = 0
+
+                fen += piece.piece_to_char()
+
+        if empty_count > 0:
+            fen += str(empty_count)
+
+        if row_index != 7:
+            fen += "/"
+
+    fen += " b " if self.side_to_move == Color.BLACK else " w "
+
+    if (self.board_state.castling_rights["white_kingside"]): fen += "K"
+    if (self.board_state.castling_rights["white_queenside"]): fen += "Q"
+    if (self.board_state.castling_rights["black_kingside"]): fen += "k"
+    if (self.board_state.castling_rights["black_queenside"]): fen += "q "
+
+    if (self.board_state.en_passant_square): fen += self.board_state.en_passant_square.to_algebraic()
+    else: fen += "- "
+
+    fen += str(self.board_state.halfmove_clock) + " " + str(self.fullmove_number)
+    return fen
+  
   def update_castling_rights(self, move: Move):
     """
     Update the castling rights after a move
@@ -189,6 +225,9 @@ class Board:
   def apply_move(self, move: Move):
     """
     Apply a move by moving the piece and updating castling rights, en passant, halfmove clock and side to move
+
+    Args:
+      move: move to apply
     """
     piece = self.get_piece(move.from_coords)
     self.set_piece(move.from_coords, None)
@@ -202,6 +241,22 @@ class Board:
       self.fullmove_number += 1
 
     self.switch_turn()
+
+  def undo_move(self, move: Move):
+    """
+    Undo a move by using the move applied 
+
+    Args:
+      move: move applied, to undo
+    """
+    self.set_piece(move.from_coords, move.piece)
+    self.set_piece(move.to_coords, move.capturedPiece)
+    self.board_state = move.boardStateBefore
+    if (self.side_to_move == Color.WHITE): 
+      self.fullmove_number -= 1
+
+    self.switch_turn()
+
 
   def print_board(self):
     """
@@ -255,3 +310,6 @@ class Board:
     print("Halfmove clock : " + str(self.board_state.halfmove_clock))
 
     print("Fullmove clock : " + str(self.fullmove_number))
+
+  def copy(self):
+    return deepcopy(self)

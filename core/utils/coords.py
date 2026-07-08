@@ -14,6 +14,9 @@ class Coords:
     """
     Transform algebraic chess coordinates into coordinates of type Coords
 
+    Args:
+      square: the string algebraic coordinates
+
     Returns:
       Coordinates of type Coords of the algebraic square
     """
@@ -23,5 +26,18 @@ class Coords:
 
     return Coords(row, col)
   
+  def to_algebraic(self):
+    """
+    Transform coordinates of type Coords into
+    algebraic chess coordinate
+
+    Returns:
+      Algebraic coordinates
+    """
+    file = chr(ord('a') + self.col)
+    rank = str(8 - self.row)
+
+    return file + rank
+
   def print_coords(self):
     print("(" + str(self.row) + ", " + str(self.col) + ")")

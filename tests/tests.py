@@ -10,6 +10,6 @@ print_moves(moves)
 
 board.print_stats()
 
-board.from_fen("r1bqkbnr/pppp1ppp/2n5/4p3/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 1 3")
+board = Board.from_fen("r1bqkbnr/pppp1ppp/2n5/4p3/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 1 3")
 
-board.print_stats()
+print(board.board_to_fen())
